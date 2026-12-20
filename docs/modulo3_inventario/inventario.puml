@@ -1,0 +1,154 @@
+@startuml Pixel_Academy_Modulo3_Inventario
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #444444
+  ArrowColor #444444
+}
+title Módulo 3 · Inventario y objetos (pixelacademy.inventario)\nContrato v5 · diagrama final 1.0 (en azul: firmas agregadas en v4)
+
+package "pixelacademy.inventario" {
+
+  class Inventario {
+    -CAPACIDAD: int = 8 {static}
+    -indiceSeleccionado: int
+    -entregasRegistradas: Set<String>
+    +seleccionarSlot(indice: int): void
+    +recibirEntrega(idEntrega: String, idsObjetos: List<String>): boolean
+    -verificarCapacidad(objetos: List<Objeto>): boolean
+    +usarSobrePersonaje(personaje: Personaje): boolean
+    +usarSobreElemento(personaje: Personaje, receptor: ReceptorDeObjeto): boolean
+    +equiparArma(indice: int): boolean
+    +calcularAtaqueConArma(ataqueBase: int): int
+    +descartarSeleccionado(): boolean
+    +recibirRecompensa(recompensa: Recompensa): boolean
+    .. agregado en v4 ..
+    <color:#1f5fbf>+Inventario(catalogo: CatalogoObjetos, bus: BusEventos)</color>
+    <color:#1f5fbf>+mostrarEn(vista: VistaInventario): void</color>
+    <color:#1f5fbf>+estaEnAlcanceConArma(distancia: float, alcanceBase: float): boolean</color>
+    <color:#1f5fbf>+calcularRecargaConArma(recargaBase: float): float</color>
+    <color:#1f5fbf>+registrarEstadoDeIngreso(): void</color>
+    <color:#1f5fbf>+restablecerEstadoDeIngreso(): void</color>
+  }
+
+  class Slot {
+    -cantidad: int
+    +verificarVacio(): boolean
+    +verificarApilamiento(objeto: Objeto): boolean
+    +agregar(objeto: Objeto): boolean
+    +quitarUnidad(): void
+    +vaciar(): void
+  }
+
+  class CatalogoObjetos {
+    -definiciones: Map<String, String>
+    +cargar(ruta: String): void
+    +crearObjeto(id: String): Objeto
+    +verificarExistencia(id: String): boolean
+  }
+
+  abstract class Objeto {
+    -id: String
+    -nombre: String
+    -descripcion: String
+    -esencial: boolean
+    +verificarApilamiento(otro: Objeto, cantidadActual: int): boolean
+    +verificarDescarte(): boolean
+    +obtenerId(): String
+  }
+
+  interface AplicableAPersonaje <<interface>> {
+    +aplicarA(personaje: Personaje): boolean
+  }
+  interface Equipable <<interface>> {
+    +calcularAtaque(ataqueBase: int): int
+    +verificarAlcance(distancia: float): boolean
+    +calcularRecarga(recargaBase: float): float
+  }
+  interface UtilizableEnEscenario <<interface>> {
+    +verificarCompatibilidad(idElemento: String): boolean
+    +verificarConsumo(): boolean
+  }
+  interface VistaInventario <<interface>> #E8F0FC {
+    +mostrarEspacio(indice: int, idObjeto: String, nombre: String, cantidad: int, seleccionado: boolean, equipado: boolean): void
+    +mostrarEspacioVacio(indice: int): void
+    +mostrarDetalle(nombre: String, tipo: String, funcion: String): void
+    +mostrarMensaje(mensaje: String): void
+  }
+
+  class Consumible {
+    -atributo: TipoAtributo
+    -cantidad: int
+    +aplicarA(personaje: Personaje): boolean
+    +verificarApilamiento(otro: Objeto, cantidadActual: int): boolean
+  }
+  class ConsumibleEvolucion {
+    +aplicarA(personaje: Personaje): boolean
+  }
+  class Arma {
+    -bonoAtaque: int
+    -alcance: float
+    -tiempoRecarga: float
+    +calcularAtaque(ataqueBase: int): int
+    +verificarAlcance(distancia: float): boolean
+    +calcularRecarga(recargaBase: float): float
+  }
+  class Herramienta {
+    -tipoCompatible: String
+    +verificarCompatibilidad(idElemento: String): boolean
+    +verificarConsumo(): boolean
+  }
+  class Llave {
+    -idPuerta: String
+    -seConsume: boolean
+    +verificarCompatibilidad(idElemento: String): boolean
+    +verificarConsumo(): boolean
+  }
+  class ObjetoEspecial
+}
+
+package "Otros módulos (solo lo que usa Inventario)" #F5F5F5 {
+  interface ReceptorRecompensa <<interface>> {
+    +recibirRecompensa(recompensa: Recompensa): boolean
+  }
+  interface ReceptorDeObjeto <<interface>> {
+    +recibirObjeto(objeto: UtilizableEnEscenario): boolean
+  }
+  class Personaje
+  class BusEventos
+  class Recompensa
+  enum TipoAtributo {
+    SALUD
+    MANA
+  }
+}
+
+Inventario ..|> ReceptorRecompensa
+Inventario *-- "8" Slot
+Slot --> "0..1" Objeto
+Inventario --> "0..1" Equipable : armaEquipada
+Inventario --> "1" CatalogoObjetos
+Inventario ..> AplicableAPersonaje
+Inventario ..> UtilizableEnEscenario
+Inventario ..> ReceptorDeObjeto
+Inventario ..> VistaInventario
+Inventario --> "1" BusEventos : publica OBJETO_OBTENIDO
+CatalogoObjetos ..> Objeto : crea
+
+Objeto <|-- Consumible
+Consumible <|-- ConsumibleEvolucion
+Objeto <|-- Arma
+Objeto <|-- Herramienta
+Objeto <|-- Llave
+Objeto <|-- ObjetoEspecial
+Consumible ..|> AplicableAPersonaje
+Arma ..|> Equipable
+Herramienta ..|> UtilizableEnEscenario
+Llave ..|> UtilizableEnEscenario
+Consumible --> TipoAtributo
+Personaje *-- "1" Inventario
+AplicableAPersonaje ..> Personaje
+@enduml

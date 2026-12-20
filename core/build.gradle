@@ -1,0 +1,17 @@
+apply plugin: 'java-library'
+
+// "core" tiene TODO el juego: los 6 paquetes de los módulos y las pantallas.
+// No depende de ninguna plataforma (escritorio, Android...), solo de LibGDX.
+dependencies {
+    api "com.badlogicgames.gdx:gdx:$gdxVersion"
+    implementation "com.google.code.gson:gson:$gsonVersion"   // lectura de JSON (ERS 3.1.6)
+
+    testImplementation platform("org.junit:junit-bom:$junitVersion")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging { events 'failed'; exceptionFormat 'full' }
+}

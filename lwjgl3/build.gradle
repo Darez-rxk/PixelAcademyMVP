@@ -1,0 +1,31 @@
+// "lwjgl3" es el lanzador de escritorio (Windows 11, ERS 3.4.1).
+// Solo abre la ventana y arranca el juego que vive en "core".
+apply plugin: 'application'
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+}
+
+application {
+    mainClass = 'pixelacademy.lwjgl3.Lwjgl3Launcher'
+    applicationName = 'PixelAcademy'
+}
+
+// "gradlew run" arranca el juego desde la carpeta assets del proyecto.
+tasks.named('run') {
+    workingDir = rootProject.file('assets')
+    if (System.getProperty('os.name').toLowerCase().contains('mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+}
+
+// "gradlew lwjgl3:jar" genera un .jar ejecutable con todo dentro.
+tasks.named('jar') {
+    manifest { attributes 'Main-Class': application.mainClass }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+    dependsOn configurations.runtimeClasspath
+}

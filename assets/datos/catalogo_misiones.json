@@ -1,0 +1,66 @@
+{
+  "misiones": [
+    {
+      "id": "MIS-001",
+      "titulo": "Primer día en la facultad de sistemas",
+      "descripcion": "Abre paso por el patio de la Facultad de Ingeniería de Sistemas.",
+      "obligatoria": true,
+      "nivel": 1,
+      "prerrequisitos": [],
+      "objetivos": [
+        { "descripcion": "Derrota a estudiantes rivales", "tipoEvento": "ENEMIGO_DERROTADO", "idReferencia": "estudiante_rival", "meta": 3 }
+      ],
+      "recompensas": [
+        { "tipo": "EXPERIENCIA", "idReferencia": "experiencia", "cantidad": 50 },
+        { "tipo": "OBJETO", "idReferencia": "tonico_vitalidad", "cantidad": 1 }
+      ]
+    },
+    {
+      "id": "MIS-002",
+      "titulo": "Rumbo al laboratorio",
+      "descripcion": "Supera a los ayudantes de cátedra y consigue provisiones para enfrentar al profesor.",
+      "obligatoria": true,
+      "nivel": 1,
+      "prerrequisitos": ["MIS-001"],
+      "objetivos": [
+        { "descripcion": "Derrota a ayudantes de cátedra", "tipoEvento": "ENEMIGO_DERROTADO", "idReferencia": "ayudante_catedra", "meta": 2 },
+        { "descripcion": "Consigue una bebida energética", "tipoEvento": "OBJETO_OBTENIDO", "idReferencia": "bebida_energetica", "meta": 1 }
+      ],
+      "recompensas": [
+        { "tipo": "PODER", "idReferencia": "doble_salto", "cantidad": 1 },
+        { "tipo": "HABILITAR_JEFE", "idReferencia": "profesor_programacion", "cantidad": 1 }
+      ]
+    },
+    {
+      "id": "MIS-003",
+      "titulo": "Examen final",
+      "descripcion": "Vence al profesor de programación en el laboratorio de computación.",
+      "obligatoria": true,
+      "nivel": 1,
+      "prerrequisitos": ["MIS-002"],
+      "objetivos": [
+        { "descripcion": "Derrota al profesor de programación", "tipoEvento": "JEFE_DERROTADO", "idReferencia": "profesor_programacion", "meta": 1 }
+      ],
+      "recompensas": [
+        { "tipo": "EXPERIENCIA", "idReferencia": "experiencia", "cantidad": 200 }
+      ]
+    }
+  ],
+  "logros": [
+    {
+      "id": "LOG-001",
+      "nombre": "Cazador de rivales",
+      "tipoEvento": "ENEMIGO_DERROTADO",
+      "idReferencia": "estudiante_rival",
+      "meta": 5,
+      "recompensa": { "tipo": "OBJETO", "idReferencia": "esencia_mana", "cantidad": 1 }
+    },
+    {
+      "id": "LOG-002",
+      "nombre": "Primer jefe vencido",
+      "tipoEvento": "JEFE_DERROTADO",
+      "idReferencia": "profesor_programacion",
+      "meta": 1
+    }
+  ]
+}

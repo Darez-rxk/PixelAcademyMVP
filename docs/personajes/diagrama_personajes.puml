@@ -1,0 +1,155 @@
+@startuml Modulo1_Personajes
+' Pixel Academy · Módulo 1 · Personajes (pixelacademy.personajes)
+' Diagrama final 1.0 llevado al código (plan v5). Solo se muestran los miembros principales.
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "pixelacademy.combate" {
+  abstract class Combatiente {
+    #obtenerSalud(): AtributoVital
+    #derrotar(): void {abstract}
+  }
+}
+package "pixelacademy.inventario" {
+  class Inventario
+}
+package "pixelacademy.nucleo" {
+  interface ReceptorRecompensa {
+    +recibirRecompensa(recompensa: Recompensa): boolean
+  }
+  class BusEventos
+}
+package "pixelacademy.mundo" {
+  interface Interactuable
+}
+
+package "pixelacademy.personajes" {
+  class Personaje {
+    -nombre: String
+    -mana: AtributoVital
+    -tiempoInvulnerable: float
+    +{static} crearPersonaje(nombre, apariencia, bus, catalogo): Personaje
+    +recibirDanio(danio: int): int
+    #derrotar(): void
+    #calcularAtaque(): int
+    +recuperar(atributo: TipoAtributo, cantidad: int): boolean
+    +aplicarEvolucion(atributo: TipoAtributo, cantidad: int): boolean
+    +consumirMana(costo: int): boolean
+    +puedeActuar(): boolean
+    +reaparecer(): void
+    +reaparecer(puntoInicio: Vector2): void
+    +usarHabilidad(ranura: int): boolean
+    +mover(direccion: Direccion, delta: float): void
+    +calcularSiguientePosicion(direccion: Direccion, delta: float): Vector2
+    +ubicarEn(posicion: Vector2): void
+    +saltar(): void
+    +interactuar(elemento: Interactuable): void
+    +actualizarRecarga(delta: float): void
+    +equiparHabilidad(idHabilidad: String, ranura: int): boolean
+    +registrarReceptores(gestor: GestorMisiones): void
+    +estaEnAlcanceDeAtaque(distancia: float): boolean
+    +calcularRecargaDeAtaque(): float
+    ' + delegaciones al Inventario (contrato v4) y gets de pantalla
+  }
+
+  class MovimientoPersonaje {
+    -velocidadBase: float
+    -velocidadActual: float
+    -fuerzaSalto: float
+    -saltosMaximos: int = 1
+    -saltosRealizados: int
+    -enSuelo: boolean
+    +mover(direccion: Direccion, delta: float): Vector2
+    +saltar(): boolean
+    +actualizar(delta: float): void
+    +modificarVelocidad(factor: float): void
+  }
+
+  class AtributoVital {
+    -tipo: TipoAtributo
+    -valorActual: int
+    -valorMaximo: int
+    +consumir(cantidad: int): int
+    +recuperar(cantidad: int): int
+    +aumentarMaximo(cantidad: int): void
+    +verificarAgotado(): boolean
+  }
+
+  class Evolucion {
+    -TOPE_SALUD: int = 200 {static}
+    -TOPE_MANA: int = 50 {static}
+    -experiencia: int
+    -mejorasAplicadas: int
+    +aplicarEvolucion(atributo: AtributoVital, cantidad: int): boolean
+    +recibirRecompensa(recompensa: Recompensa): boolean
+  }
+
+  class Apariencia {
+    -colorCabello: String
+    -colorOjos: String
+    -colorPiel: String
+    -estiloVestimenta: String
+    +{static} crearApariencia(cabello, ojos, piel, vestimenta): Apariencia
+  }
+
+  class GestorHabilidades {
+    -MAX_EQUIPADAS: int = 3 {static}
+    +desbloquear(habilidad: Habilidad): void
+    +equipar(habilidad: Habilidad, ranura: int): boolean
+    +activar(ranura: int, personaje: Personaje): boolean
+    +actualizarRecargas(delta: float): void
+    +recibirRecompensa(recompensa: Recompensa): boolean
+    -verificarDesbloqueo(nombre: String): boolean
+  }
+
+  abstract class Habilidad {
+    -nombre: String
+    -costoMana: int
+    -duracion: float
+    -tiempoRecarga: float
+    -tiempoRestante: float
+    +ejecutar(personaje: Personaje): boolean
+    #{abstract} aplicarEfecto(personaje: Personaje): void
+    +verificarDisponibilidad(): boolean
+    +actualizarRecarga(delta: float): void
+  }
+
+  class DobleSalto
+  class CarreraVeloz
+  class RegeneracionMana
+
+  enum Direccion {
+    ARRIBA
+    ABAJO
+    IZQUIERDA
+    DERECHA
+  }
+  enum TipoAtributo {
+    SALUD
+    MANA
+  }
+}
+
+Combatiente <|-- Personaje
+ReceptorRecompensa <|.. Evolucion
+ReceptorRecompensa <|.. GestorHabilidades
+Habilidad <|-- DobleSalto
+Habilidad <|-- CarreraVeloz
+Habilidad <|-- RegeneracionMana
+
+Personaje *-- "1" Apariencia
+Personaje *-- "1" GestorHabilidades
+Personaje *-- "1" Inventario
+Personaje *-- "1" Evolucion
+Personaje *-- "1" MovimientoPersonaje
+Personaje *-- "1" AtributoVital : mana
+Combatiente *-- "1" AtributoVital : salud
+Personaje --> "1" BusEventos : publica >
+GestorHabilidades --> "0..*" Habilidad : desbloqueadas
+GestorHabilidades --> "0..3" Habilidad : equipadas
+AtributoVital ..> TipoAtributo
+MovimientoPersonaje ..> Direccion
+Evolucion ..> AtributoVital
+Personaje ..> Interactuable
+@enduml

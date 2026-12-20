@@ -1,0 +1,155 @@
+@startuml
+!pragma layout smetana
+' Pixel Academy - Módulo 2 Mundo y escenarios · v5 (pixelacademy.mundo)
+' Basado en contrato_integracion_v5 (diagrama final 1.0). En verde: añadidos propuestos (constructores,
+' acciones y consultas para pantalla), aprobados en el contrato v4.
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+hide empty members
+left to right direction
+
+package "pixelacademy.mundo" #F7F7F7 {
+  class Nivel {
+    -numero: int
+    -nombre: String
+    -estado: EstadoNivel
+    -puntoInicio: Vector2
+    +desbloquear(): void
+    +verificarIngreso(): boolean
+    +evaluarVictoria(): boolean
+    +completar(): void
+    +reiniciar(): void
+    +reubicar(personaje: Personaje): void
+    +recibirRecompensa(recompensa: Recompensa): boolean
+    <color:green>+getEscenarioActual(): Escenario</color>
+    <color:green>+establecerEscenarioActual(idEscenario: String): boolean</color>
+  }
+  class FabricaNiveles <<v4>> {
+    +crearNiveles(bus: BusEventos, enemigosPorEscenario: Map<String,List<Enemigo>>, jefesPorNivel: Map<Integer,Jefe>): List<Nivel> {static}
+  }
+  enum EstadoNivel <<enumeration>> {
+    BLOQUEADO
+    DESBLOQUEADO
+    COMPLETADO
+  }
+  class Escenario {
+    -id: String
+    -nombre: String
+    -ancho: float
+    -alto: float
+    -desbloqueado: boolean
+    +verificarDentroDeLimites(posicion: Vector2): boolean
+    +verificarObstaculoSolido(posicion: Vector2): boolean
+    +buscarElementoCercano(posicion: Vector2): ElementoEscenario
+    +buscarEnemigosEnRango(posicion: Vector2, alcance: float): List<Enemigo>
+    +reiniciarEnemigos(): void
+    +desbloquear(): void
+    <color:green>+aplicarColisiones(personaje: Personaje, desde: Vector2, hasta: Vector2): void</color>
+    <color:green>+buscarPuntoConexionCercano(posicion: Vector2): PuntoConexion</color>
+  }
+  class PuntoConexion {
+    -posicion: Vector2
+    -condicionAcceso: String
+    <color:green>-posicionLlegada: Vector2</color>
+    +verificarAcceso(personaje: Personaje): boolean
+    +cruzar(personaje: Personaje): void
+  }
+  abstract class ElementoEscenario <<abstracta>> {
+    -id: String
+    -posicion: Vector2
+    -solido: boolean
+    <color:green>-ancho: float</color>
+    <color:green>-alto: float</color>
+    +bloqueaPaso(posicion: Vector2): boolean
+    +verificarCercania(posicion: Vector2): boolean
+  }
+  interface Interactuable <<interface>> {
+    +interactuar(personaje: Personaje): void
+  }
+  interface ReceptorDeObjeto <<interface>> {
+    +recibirObjeto(objeto: UtilizableEnEscenario): boolean
+  }
+  interface Colisionable <<interface>> {
+    +alColisionar(personaje: Personaje): void
+  }
+  class Puerta {
+    -conCerradura: boolean
+    -abierta: boolean
+    +interactuar(personaje: Personaje): void
+    +recibirObjeto(objeto: UtilizableEnEscenario): boolean
+    +bloqueaPaso(posicion: Vector2): boolean
+  }
+  class Casillero {
+    -abierto: boolean
+    -contenido: List<String>
+    +interactuar(personaje: Personaje): void
+  }
+  class NPC {
+    -nombre: String
+    -dialogo: List<String>
+    +interactuar(personaje: Personaje): void
+  }
+  class Barricada {
+    -golpesRestantes: int
+    -GOLPES_PARA_ROMPER: int = 3 {static}
+    +recibirGolpe(): void
+    +recibirObjeto(objeto: UtilizableEnEscenario): boolean
+    +bloqueaPaso(posicion: Vector2): boolean
+  }
+  class ObjetoDesplazable {
+    +alColisionar(personaje: Personaje): void
+  }
+  class ObstaculoPeligroso {
+    -porcentajeDanio: float
+    +alColisionar(personaje: Personaje): void
+  }
+  class Muro
+}
+
+package "Otros módulos" #FFFFFF {
+  class Personaje <<Módulo 1>>
+  class Enemigo <<Módulo 4>>
+  class Jefe <<Módulo 4>>
+  interface UtilizableEnEscenario <<Módulo 3>>
+  interface ReceptorRecompensa <<Módulo 0>>
+  class BusEventos <<Módulo 0>>
+  class CatalogoEnemigos <<Módulo 4>>
+  class Recompensa <<Módulo 5>>
+}
+
+Nivel ..|> ReceptorRecompensa
+Nivel --> EstadoNivel
+Nivel "1" *-- "1..*" Escenario
+Nivel "1" --> "1" Jefe : jefeFinal
+Escenario "1" *-- "0..*" ElementoEscenario
+Escenario "1" *-- "0..*" PuntoConexion
+Escenario "1" *-- "0..9" Enemigo
+PuntoConexion "0..*" --> "1" Escenario : destino
+Jefe --|> Enemigo
+
+Puerta --|> ElementoEscenario
+Casillero --|> ElementoEscenario
+NPC --|> ElementoEscenario
+Barricada --|> ElementoEscenario
+ObjetoDesplazable --|> ElementoEscenario
+ObstaculoPeligroso --|> ElementoEscenario
+Muro --|> ElementoEscenario
+
+Puerta ..|> Interactuable
+Puerta ..|> ReceptorDeObjeto
+Casillero ..|> Interactuable
+NPC ..|> Interactuable
+Barricada ..|> ReceptorDeObjeto
+ObjetoDesplazable ..|> Colisionable
+ObstaculoPeligroso ..|> Colisionable
+
+Barricada ..> BusEventos : publica DESAFIO_SALA_SUPERADO
+PuntoConexion ..> BusEventos : publica ZONA_INGRESADA
+ReceptorDeObjeto ..> UtilizableEnEscenario
+Interactuable ..> Personaje
+Colisionable ..> Personaje
+Nivel ..> Recompensa
+FabricaNiveles ..> Nivel : crea
+FabricaNiveles ..> CatalogoEnemigos : crea comunes (punto 3)
+@enduml
