@@ -1,0 +1,242 @@
+@startuml
+!pragma layout smetana
+' Pixel Academy - Módulo 2 Mundo y escenarios · v6 (pixelacademy.mundo)
+' Sigue el bloque "Módulo 2 · Mundo y escenarios (diagrama nuevo)" del diagrama general final 1.0.
+' Facultad = nivel del juego. Solo se muestran los miembros principales (ver el código para los get).
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+hide empty members
+
+package "pixelacademy.mundo" #F7F7F7 {
+  class Mundo {
+    -universidades: List<Universidad>
+    +crear(): void
+    +eliminar(): void
+    +obtenerFacultades(): List<Facultad>
+  }
+  class Universidad {
+    -nombre: String
+    -facultades: List<Facultad>
+    +crear(): void
+    +eliminar(): void
+  }
+  class Facultad {
+    -numero: int
+    -nombre: String
+    -escenarios: List<Escenarios>
+    -puntoInicio: Vector2
+    +crear(): void
+    +eliminar(): void
+    +obtenerPuntoInicio(): Vector2
+    +evaluarVictoria(): boolean
+    +recibirRecompensa(recompensa: Recompensa): boolean
+  }
+  class Escenarios {
+    -id: String
+    -nombre: String
+    -mapa: Mapa
+    -desbloqueado: boolean
+    +cargarMapa(): Mapa
+    +obtenerElemento(posicion: Vector2): Object
+    +buscarEnemigosEnRango(posicion: Vector2, alcance: float): List<Enemigo>
+    +reiniciarEnemigos(): void
+    +desbloquear(): void
+  }
+  class Mapa <<auxiliar>> {
+    -ancho: float
+    -alto: float
+    +verificarDentroDeLimites(posicion: Vector2): boolean
+  }
+  class ControladorEscenarios {
+    -escenarioActual: Escenarios
+    -posicionSiguiente: Vector2
+    +validarDesplazamiento(posicion: Vector2): boolean
+    +usarPuntoConexion(punto: PuntosConexion, personaje: Personaje): boolean
+    +registrarCambioEstado(idElemento: String, estado: String): void
+  }
+  class EstadoElemento {
+    -estados: Map<String, String>
+    +guardarEstado(idElemento: String, estado: String): void
+    +consultarEstado(idElemento: String): String
+  }
+
+  abstract class ELEMENTOInteractivo {
+    -posicion: Vector2
+    +{abstract} interactuar(personaje: Personaje): void
+  }
+  class Casillero {
+    -objetos: List<String>
+    -abierto: boolean
+    +interactuar(personaje: Personaje): void
+    +entregarObjetos(personaje: Personaje): boolean
+  }
+  class NPC {
+    -nombre: String
+    -dialogo: String
+    +interactuar(personaje: Personaje): void
+    +iniciarDialogo(): String
+  }
+  class Puerta {
+    -condicionApertura: String
+    -llaveRequerida: String
+    -abierta: boolean
+    +interactuar(personaje: Personaje): void
+    +verificarCondicion(): boolean
+  }
+  interface ReceptorDeObjeto <<interface>> {
+    +recibirObjeto(objeto: UtilizableEnEscenario): boolean
+  }
+
+  abstract class ELEMENTOColision {
+    -posicion: Vector2
+    -bloqueaPaso: boolean
+    +colisionar(posicion: Vector2): boolean
+  }
+  class Barricada {
+    -golpesRecibidos: int
+    -GOLPES_NECESARIOS: int = 3 {static}
+    -rota: boolean
+    +recibirGolpe(): void
+    +romperConHerramienta(herramienta: UtilizableEnEscenario): boolean
+    +colisionar(posicion: Vector2): boolean
+  }
+  class Muro {
+    -tipo: String
+  }
+  class ObjetoDesplazable {
+    +desplazar(direccion: Vector2): boolean
+  }
+
+  abstract class ELEMENTOPeligroso {
+    -tipo: String
+    -porcentajeDanio: int
+    +causarDanio(personaje: Personaje): void
+  }
+  class DerrameQuimicos { -porcentajeDanio: int = 15 }
+  class CableElectrico { -porcentajeDanio: int = 10 }
+  class VidriosRotos { -porcentajeDanio: int = 8 }
+  class Trampa { -porcentajeDanio: int = 7 }
+  class Pinchos { -porcentajeDanio: int = 5 }
+
+  class TransicionZona {
+    -zonaOrigen: Escenarios
+    -zonaDestino: Escenarios
+    +trasladarPersonaje(personaje: Personaje, llegada: Vector2): void
+  }
+  abstract class PuntosConexion {
+    -origen: Escenarios
+    -destino: Escenarios
+    +{abstract} verificarAcceso(): boolean
+  }
+  class Permitido { +verificarAcceso(): boolean }
+  class Restringido {
+    -condicionAcceso: String
+    +verificarAcceso(): boolean
+  }
+
+  class ControladorNivel {
+    -nivelEnCurso: Facultad
+    -estadoPartida: String
+    +ingresarNivel(nivel: Facultad): boolean
+    +desbloquear(nivel: Facultad): void
+    +verificarVictoria(): boolean
+    +completarNivel(): void
+    +reiniciarNivel(): void
+    +reubicarJugador(personaje: Personaje): void
+  }
+  class Notificador {
+    -eventos: List<String>
+    +publicarEvento(evento: EventoJuego): void
+    +mostrarMensaje(texto: String): void
+  }
+  class Registro {
+    -nivelesCompletados: Set<Facultad>
+    +registrarCompletado(nivel: Facultad): void
+    +verificarCompletado(nivel: Facultad): boolean
+    +listarEstadoNiveles(): List<String>
+  }
+  abstract class AccesoNivel {
+    -nivel: Facultad
+    +{abstract} verificarIngreso(): boolean
+  }
+  class NIVELDesbloqueado { +verificarIngreso(): boolean }
+  class NIVELBloqueado { +verificarIngreso(): boolean }
+  class ReinicioNivel {
+    -nivelEnCurso: Facultad
+    +reiniciar(): void
+    +restablecerElementos(): void
+  }
+  class GestorPosicionJugador {
+    -posicionActual: Vector2
+    -puntoInicio: Vector2
+    +ubicarEnInicio(personaje: Personaje): void
+    +reaparecer(personaje: Personaje): void
+    +actualizarPosicion(posicion: Vector2): void
+  }
+}
+
+package "Otros módulos" #FFFFFF {
+  class Personaje <<Módulo 1>>
+  class Enemigo <<Módulo 4>>
+  class Jefe <<Módulo 4>>
+  interface UtilizableEnEscenario <<Módulo 3>>
+  interface ReceptorRecompensa <<Módulo 0>>
+  class BusEventos <<Módulo 0>>
+  class Recompensa <<Módulo 5>>
+}
+
+Mundo "1" *-- "1..*" Universidad
+Universidad "1" *-- "3" Facultad
+Universidad "1" *-- "1" ControladorNivel
+Facultad "1" *-- "1..*" Escenarios
+Facultad "1" *-- "1" ControladorEscenarios
+Facultad --> ControladorNivel
+Facultad "1" --> "0..1" Jefe : jefeFinal
+Facultad ..|> ReceptorRecompensa
+Facultad ..> Recompensa
+
+Escenarios *-- "1" Mapa
+Escenarios "1" o-- "0..*" ELEMENTOInteractivo
+Escenarios "1" o-- "0..*" ELEMENTOColision
+Escenarios "1" o-- "0..*" ELEMENTOPeligroso
+Escenarios "1" o-- "0..9" Enemigo
+Escenarios --> ControladorEscenarios
+
+ControladorEscenarios "1" *-- "1" EstadoElemento
+ControladorEscenarios "1" o-- "0..*" PuntosConexion
+ControladorEscenarios ..> TransicionZona : crea
+
+Casillero --|> ELEMENTOInteractivo
+NPC --|> ELEMENTOInteractivo
+Puerta --|> ELEMENTOInteractivo
+Barricada --|> ELEMENTOColision
+Muro --|> ELEMENTOColision
+ObjetoDesplazable --|> ELEMENTOColision
+DerrameQuimicos --|> ELEMENTOPeligroso
+CableElectrico --|> ELEMENTOPeligroso
+VidriosRotos --|> ELEMENTOPeligroso
+Trampa --|> ELEMENTOPeligroso
+Pinchos --|> ELEMENTOPeligroso
+Puerta ..|> ReceptorDeObjeto
+Barricada ..|> ReceptorDeObjeto
+Permitido --|> PuntosConexion
+Restringido --|> PuntosConexion
+PuntosConexion --> "2" Escenarios : origen / destino
+
+ControladorNivel *-- Notificador
+ControladorNivel *-- Registro
+ControladorNivel o-- "1..3" AccesoNivel
+ControladorNivel *-- ReinicioNivel
+ControladorNivel *-- GestorPosicionJugador
+NIVELDesbloqueado --|> AccesoNivel
+NIVELBloqueado --|> AccesoNivel
+
+Barricada ..> BusEventos : publica DESAFIO_SALA_SUPERADO
+TransicionZona ..> BusEventos : publica ZONA_INGRESADA
+Notificador ..> BusEventos : reenvía al bus
+ReceptorDeObjeto ..> UtilizableEnEscenario
+ELEMENTOInteractivo ..> Personaje
+ELEMENTOPeligroso ..> Personaje
+GestorPosicionJugador ..> Personaje
+@enduml
