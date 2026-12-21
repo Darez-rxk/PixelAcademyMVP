@@ -24,14 +24,15 @@ import pixelacademy.combate.Enemigo;
 import pixelacademy.inventario.VistaInventario;
 import pixelacademy.mundo.Barricada;
 import pixelacademy.mundo.Casillero;
-import pixelacademy.mundo.ElementoEscenario;
-import pixelacademy.mundo.Escenario;
+import pixelacademy.mundo.ELEMENTOColision;
+import pixelacademy.mundo.ELEMENTOInteractivo;
+import pixelacademy.mundo.ELEMENTOPeligroso;
+import pixelacademy.mundo.Escenarios;
 import pixelacademy.mundo.Muro;
 import pixelacademy.mundo.NPC;
 import pixelacademy.mundo.ObjetoDesplazable;
-import pixelacademy.mundo.ObstaculoPeligroso;
 import pixelacademy.mundo.Puerta;
-import pixelacademy.mundo.PuntoConexion;
+import pixelacademy.mundo.PuntosConexion;
 import pixelacademy.nucleo.AccionJugador;
 import pixelacademy.nucleo.Juego;
 import pixelacademy.nucleo.Jugador;
@@ -126,26 +127,33 @@ public final class PantallaJuego extends ScreenAdapter {
         if (personaje == null || juego.getNivelActual() == null) {
             return;
         }
-        Escenario escenario = juego.getNivelActual().getEscenarioActual();
+        Escenarios escenario = juego.getNivelActual().getEscenarioActual();
         dibujarEscenario(escenario, personaje);
         dibujarHud(escenario, personaje);
     }
 
-    private void dibujarEscenario(Escenario escenario, Personaje personaje) {
+    private void dibujarEscenario(Escenarios escenario, Personaje personaje) {
         figuras.begin(ShapeType.Filled);
         figuras.setColor(Color.valueOf("3b6e3b"));
         figuras.rect(0, 0, escenario.getAncho(), escenario.getAlto());
         figuras.setColor(Color.valueOf("8fd0ff"));
-        for (PuntoConexion punto : escenario.getPuntosConexion()) {
+        for (PuntosConexion punto : juego.getNivelActual().getControladorEscenarios().getPuntosConexion()) {
             Vector2 p = punto.getPosicion();
             figuras.circle(p.x, p.y, 10);
         }
-        for (ElementoEscenario e : escenario.getElementos()) {
+        for (ELEMENTOPeligroso e : escenario.getPeligrosos()) {
+            figuras.setColor(Color.valueOf("c03070"));
+            figuras.rect(e.getPosicion().x, e.getPosicion().y, e.getAncho(), e.getAlto());
+        }
+        for (ELEMENTOColision e : escenario.getColisiones()) {
             Color color = colorDe(e);
-            if (color == null) {
-                continue;
+            if (color != null) {
+                figuras.setColor(color);
+                figuras.rect(e.getPosicion().x, e.getPosicion().y, e.getAncho(), e.getAlto());
             }
-            figuras.setColor(color);
+        }
+        for (ELEMENTOInteractivo e : escenario.getInteractivos()) {
+            figuras.setColor(colorDe(e));
             figuras.rect(e.getPosicion().x, e.getPosicion().y, e.getAncho(), e.getAlto());
         }
         for (Enemigo enemigo : escenario.getEnemigos()) {
@@ -172,35 +180,41 @@ public final class PantallaJuego extends ScreenAdapter {
                 fuente.draw(lote, enemigo.getNombre(), q.x - 30, q.y + TAM_ENEMIGO + 10);
             }
         }
-        for (ElementoEscenario e : escenario.getElementos()) {
-            if (e instanceof Casillero || e instanceof NPC || e instanceof Puerta || e instanceof Barricada) {
-                fuente.draw(lote, nombreDe(e), e.getPosicion().x - 4, e.getPosicion().y - 4);
+        for (ELEMENTOInteractivo e : escenario.getInteractivos()) {
+            fuente.draw(lote, nombreDe(e), e.getPosicion().x - 4, e.getPosicion().y - 4);
+        }
+        for (ELEMENTOColision e : escenario.getColisiones()) {
+            if (e instanceof Barricada b && !b.estaRota()) {
+                fuente.draw(lote, "Barricada", e.getPosicion().x - 4, e.getPosicion().y - 4);
             }
         }
         lote.end();
     }
 
-    /** Colores provisionales hasta que haya sprites. null = no se dibuja (barricada rota, puerta abierta). */
-    private static Color colorDe(ElementoEscenario e) {
-        Vector2 centro = new Vector2(e.getPosicion().x + e.getAncho() / 2, e.getPosicion().y + e.getAlto() / 2);
+    /** Colores provisionales hasta que haya sprites. null = no se dibuja (barricada rota). */
+    private static Color colorDe(ELEMENTOColision e) {
         if (e instanceof Muro) return Color.valueOf("5a5f6b");
-        if (e instanceof Barricada) return e.bloqueaPaso(centro) ? Color.valueOf("e09a2e") : null;
-        if (e instanceof Puerta) return e.bloqueaPaso(centro) ? Color.valueOf("7a4a2a") : Color.valueOf("7a4a2a").cpy().mul(1, 1, 1, 0.3f);
-        if (e instanceof Casillero) return Color.valueOf("9a6a3a");
-        if (e instanceof NPC) return Color.valueOf("e0d060");
+        if (e instanceof Barricada b) return b.estaRota() ? null : Color.valueOf("e09a2e");
         if (e instanceof ObjetoDesplazable) return Color.valueOf("b08850");
-        if (e instanceof ObstaculoPeligroso) return Color.valueOf("c03070");
         return Color.LIGHT_GRAY;
     }
 
-    private static String nombreDe(ElementoEscenario e) {
+    /** Colores provisionales de los elementos interactivos (la puerta abierta se ve translúcida). */
+    private static Color colorDe(ELEMENTOInteractivo e) {
+        if (e instanceof Puerta p) return p.verificarCondicion() ? Color.valueOf("7a4a2a").cpy().mul(1, 1, 1, 0.3f) : Color.valueOf("7a4a2a");
+        if (e instanceof Casillero) return Color.valueOf("9a6a3a");
+        if (e instanceof NPC) return Color.valueOf("e0d060");
+        return Color.LIGHT_GRAY;
+    }
+
+    private static String nombreDe(ELEMENTOInteractivo e) {
         if (e instanceof Casillero) return "Casillero";
         if (e instanceof NPC) return "NPC (E)";
         if (e instanceof Puerta) return "Puerta";
-        return "Barricada";
+        return e.getId();
     }
 
-    private void dibujarHud(Escenario escenario, Personaje personaje) {
+    private void dibujarHud(Escenarios escenario, Personaje personaje) {
         barra.limpiar();
         personaje.mostrarInventarioEn(barra);
         if (barra.mensaje != null) {

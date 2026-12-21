@@ -18,12 +18,12 @@ import pixelacademy.misiones.GestorGuardado;
 import pixelacademy.misiones.GestorMisiones;
 import pixelacademy.misiones.Progreso;
 import pixelacademy.misiones.TipoRecompensa;
-import pixelacademy.mundo.ElementoEscenario;
-import pixelacademy.mundo.Escenario;
-import pixelacademy.mundo.EstadoNivel;
-import pixelacademy.mundo.Interactuable;
-import pixelacademy.mundo.Nivel;
-import pixelacademy.mundo.PuntoConexion;
+import pixelacademy.mundo.ControladorEscenarios;
+import pixelacademy.mundo.ControladorNivel;
+import pixelacademy.mundo.ELEMENTOInteractivo;
+import pixelacademy.mundo.Escenarios;
+import pixelacademy.mundo.Facultad;
+import pixelacademy.mundo.PuntosConexion;
 import pixelacademy.mundo.ReceptorDeObjeto;
 import pixelacademy.personajes.Apariencia;
 import pixelacademy.personajes.Direccion;
@@ -63,7 +63,7 @@ public class Juego implements ObservadorEventos {
     private boolean enPausa;
     private boolean terminado;
     private final Map<String, Personaje> personajes = new LinkedHashMap<>();
-    private final List<Nivel> niveles;
+    private final List<Facultad> niveles;   // Facultad = nivel (Módulo 2)
     private final BusEventos busEventos;
     private final SistemaCombate sistemaCombate;
     private final GestorMisiones gestorMisiones;
@@ -72,12 +72,12 @@ public class Juego implements ObservadorEventos {
     private final BiFunction<String, Apariencia, Personaje> fabricaPersonajes;
 
     private Personaje personajeActivo;
-    private Nivel nivelActual;
+    private Facultad nivelActual;
     private String mensaje = "";
     private final Set<Direccion> movimientosPendientes = EnumSet.noneOf(Direccion.class);
 
     /** @param catalogo catálogo de objetos ya cargado; cada Personaje lo pasa a su Inventario. */
-    public Juego(BusEventos busEventos, List<Nivel> niveles, SistemaCombate sistemaCombate,
+    public Juego(BusEventos busEventos, List<Facultad> niveles, SistemaCombate sistemaCombate,
                  GestorMisiones gestorMisiones, Progreso progreso, GestorGuardado gestorGuardado,
                  CatalogoObjetos catalogo) {
         this(busEventos, niveles, sistemaCombate, gestorMisiones, progreso, gestorGuardado,
@@ -85,7 +85,7 @@ public class Juego implements ObservadorEventos {
     }
 
     /** Solo para pruebas: permite que crearPersonaje devuelva un doble de Personaje. */
-    Juego(BusEventos busEventos, List<Nivel> niveles, SistemaCombate sistemaCombate,
+    Juego(BusEventos busEventos, List<Facultad> niveles, SistemaCombate sistemaCombate,
           GestorMisiones gestorMisiones, Progreso progreso, GestorGuardado gestorGuardado,
           BiFunction<String, Apariencia, Personaje> fabricaPersonajes) {
         this.fabricaPersonajes = Objects.requireNonNull(fabricaPersonajes);
@@ -129,7 +129,7 @@ public class Juego implements ObservadorEventos {
      * nadie puede terminar el juego antes de tiempo.
      */
     public void finalizarJuego() {
-        if (terminado || !niveles.stream().allMatch(n -> n.getEstado() == EstadoNivel.COMPLETADO)) {
+        if (terminado || !niveles.stream().allMatch(Facultad::verificarCompletado)) {
             return;
         }
         terminado = true;
@@ -187,14 +187,19 @@ public class Juego implements ObservadorEventos {
             mensaje = MSG_SELECCIONAR;
             return false;
         }
-        if (numero < 1 || numero > niveles.size() || !niveles.get(numero - 1).verificarIngreso()) {
+        if (numero < 1 || numero > niveles.size()) {
             mensaje = MSG_NIVEL_BLOQUEADO;
             return false;
         }
-        nivelActual = niveles.get(numero - 1);
+        Facultad elegido = niveles.get(numero - 1);
+        if (!elegido.getControladorNivel().ingresarNivel(elegido)) {   // AccesoNivel (rfmn3)
+            mensaje = MSG_NIVEL_BLOQUEADO;
+            return false;
+        }
+        nivelActual = elegido;
         gestorMisiones.registrarReceptor(TipoRecompensa.DESBLOQUEO_ZONA, nivelActual);
         personajeActivo.registrarEstadoDeIngreso();            // RN-40
-        nivelActual.reubicar(personajeActivo);
+        controladorNivel().reubicarJugador(personajeActivo);
         enPausa = false;
         movimientosPendientes.clear();
         mensaje = "";
@@ -207,9 +212,9 @@ public class Juego implements ObservadorEventos {
             mensaje = MSG_SIN_NIVEL;
             return;
         }
-        nivelActual.reiniciar();
+        controladorNivel().reiniciarNivel();                   // ReinicioNivel
         personajeActivo.restablecerEstadoDeIngreso();          // RN-40
-        nivelActual.reubicar(personajeActivo);
+        controladorNivel().reubicarJugador(personajeActivo);
         movimientosPendientes.clear();
         mensaje = "";
     }
@@ -262,29 +267,31 @@ public class Juego implements ObservadorEventos {
 
     /** rfef13: primero los puntos de conexión; si no hay, el elemento interactivo más cercano. */
     private void interactuar() {
-        Escenario escenario = escenarioActual();
+        ControladorEscenarios controlador = nivelActual.getControladorEscenarios();
         Vector2 posicion = personajeActivo.getPosicion();
-        PuntoConexion punto = escenario.buscarPuntoConexionCercano(posicion);
-        if (punto != null && punto.verificarAcceso(personajeActivo)) {
-            punto.cruzar(personajeActivo);
-            nivelActual.establecerEscenarioActual(punto.getDestino().getId());
-            return;
+        PuntosConexion punto = controlador.buscarPuntoConexionCercano(posicion);
+        if (punto != null && controlador.usarPuntoConexion(punto, personajeActivo)) {
+            return;   // TransicionZona ya trasladó al personaje y publicó ZONA_INGRESADA
         }
-        ElementoEscenario elemento = escenario.buscarElementoCercano(posicion);
-        if (elemento instanceof Interactuable interactuable) {
-            personajeActivo.interactuar(interactuable);
-            mensaje = elemento.getUltimoMensaje();   // "Casillero abierto", diálogo del NPC...
+        Object elemento = escenarioActual().obtenerElemento(posicion);
+        if (elemento instanceof ELEMENTOInteractivo interactivo) {
+            personajeActivo.interactuar(interactivo);
+            mensaje = interactivo.getUltimoMensaje();   // "Casillero abierto", diálogo del NPC...
         }
     }
 
     /** Puerta o barricada cercana para herramientas y llaves; null = usar sobre el personaje. */
     private ReceptorDeObjeto receptorCercano() {
-        ElementoEscenario elemento = escenarioActual().buscarElementoCercano(personajeActivo.getPosicion());
+        Object elemento = escenarioActual().obtenerElemento(personajeActivo.getPosicion());
         return elemento instanceof ReceptorDeObjeto receptor ? receptor : null;
     }
 
-    private Escenario escenarioActual() {
+    private Escenarios escenarioActual() {
         return nivelActual.getEscenarioActual();
+    }
+
+    private ControladorNivel controladorNivel() {
+        return nivelActual.getControladorNivel();
     }
 
     /** Llamado por la pantalla una vez por fotograma. En pausa no avanza nada. */
@@ -292,22 +299,22 @@ public class Juego implements ObservadorEventos {
         if (terminado || enPausa || personajeActivo == null || nivelActual == null) {
             return;
         }
-        Escenario escenario = escenarioActual();
         for (Direccion direccion : movimientosPendientes) {
-            moverValidado(direccion, delta, escenario);
+            moverValidado(direccion, delta);
         }
         movimientosPendientes.clear();
         // SistemaCombate avanza las recargas del personaje (actualizarRecarga) y la IA de enemigos.
-        sistemaCombate.actualizar(delta, personajeActivo, escenario);
+        sistemaCombate.actualizar(delta, personajeActivo, escenarioActual());
     }
 
-    /** rfmn1 y rfmn2 (contrato v4): Personaje propone, Escenario valida, Personaje se ubica. */
-    private void moverValidado(Direccion direccion, float delta, Escenario escenario) {
+    /** rfmn1, rfmn2, rfeic19 y rfeic20: Personaje propone, ControladorEscenarios valida, Personaje se ubica. */
+    private void moverValidado(Direccion direccion, float delta) {
+        ControladorEscenarios controlador = nivelActual.getControladorEscenarios();
         Vector2 actual = personajeActivo.getPosicion();
         Vector2 siguiente = personajeActivo.calcularSiguientePosicion(direccion, delta);
-        if (escenario.verificarDentroDeLimites(siguiente) && !escenario.verificarObstaculoSolido(siguiente)) {
-            escenario.aplicarColisiones(personajeActivo, actual, siguiente);
-            personajeActivo.ubicarEn(siguiente);
+        if (controlador.validarDesplazamiento(personajeActivo, actual, siguiente)) {
+            personajeActivo.ubicarEn(controlador.getPosicionSiguiente());
+            controladorNivel().getGestorPosicion().actualizarPosicion(siguiente);
         }
     }
 
@@ -328,22 +335,23 @@ public class Juego implements ObservadorEventos {
     /** rfmn8 y rfmn10 (RN-41): mostrar "Derrota" y reaparecer en el inicio del nivel. */
     private void procesarDerrota() {
         mensaje = MSG_DERROTA;
-        nivelActual.reubicar(personajeActivo);
+        controladorNivel().reubicarJugador(personajeActivo);
         movimientosPendientes.clear();
     }
 
     /**
-     * rfmn5, rfmn9 y RN-42. Juego no compara el id del jefe: Nivel conoce a su
-     * jefeFinal y responde si la condición de victoria se cumple (pedir acciones).
+     * rfmn5, rfmn9 y RN-42. Juego no compara el id del jefe: la Facultad conoce a su
+     * jefeFinal y ControladorNivel responde si la condición de victoria se cumple.
      */
     private void procesarPosibleVictoria() {
-        if (!nivelActual.evaluarVictoria()) {
+        ControladorNivel controlador = controladorNivel();
+        if (!controlador.verificarVictoria()) {
             return;
         }
-        nivelActual.completar();
+        controlador.completarNivel();                          // Registro
         int siguiente = niveles.indexOf(nivelActual) + 1;
         if (siguiente < niveles.size()) {
-            niveles.get(siguiente).desbloquear();
+            controlador.desbloquear(niveles.get(siguiente));   // NIVELBloqueado -> NIVELDesbloqueado
         }
         gestorMisiones.calcularProgreso(progreso, niveles);   // rfmp10
         mensaje = MSG_VICTORIA;
@@ -370,7 +378,7 @@ public class Juego implements ObservadorEventos {
         return personajeActivo;
     }
 
-    public Nivel getNivelActual() {
+    public Facultad getNivelActual() {
         return nivelActual;
     }
 

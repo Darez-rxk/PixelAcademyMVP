@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class JugadorTest {
 
-    private final NivelDoble nivel1 = new NivelDoble(true);
+    private final NivelDoble nivel1 = new NivelDoble(true, new DoblesModulos.ControladorNivelDoble());
     private final Juego juego = new Juego(new BusEventos(), List.of(nivel1), new SistemaCombateDoble(),
             new GestorMisionesDoble(), new Progreso(), new GestorGuardado(new GestorMisiones(), new Progreso()), PersonajeDoble::new);
     private final Jugador jugador = new Jugador(juego);
