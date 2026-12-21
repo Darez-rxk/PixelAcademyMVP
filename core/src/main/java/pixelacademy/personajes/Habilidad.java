@@ -32,6 +32,7 @@ public abstract class Habilidad {
      * deshabilitadas o maná insuficiente), no aplica efectos ni descuenta maná.
      */
     public boolean ejecutar(Personaje personaje) {
+        // Validamos primero la recarga para que una pulsación repetida no gaste maná.
         if (personaje == null || !verificarDisponibilidad()) {
             return false;
         }
@@ -43,6 +44,7 @@ public abstract class Habilidad {
         return true;
     }
 
+    /** Cada subclase aplica su efecto aquí. {@code ejecutar()} ya descontó el maná. */
     protected abstract void aplicarEfecto(Personaje personaje);
 
     /** true cuando terminó su tiempo de recarga. */

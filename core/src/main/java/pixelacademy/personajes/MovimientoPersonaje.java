@@ -58,6 +58,7 @@ public class MovimientoPersonaje {
         }
         saltosRealizados++;
         enSuelo = false;
+        // El segundo salto reinicia el tiempo en el aire aunque el primero aún no haya terminado.
         tiempoEnAire = fuerzaSalto;
         return true;
     }
@@ -76,6 +77,7 @@ public class MovimientoPersonaje {
     /** Carrera veloz usa 1,5; con 1 vuelve a la velocidad base. Un factor no positivo se ignora. */
     public void modificarVelocidad(float factor) {
         if (factor > 0f) {
+            // Usar la velocidad base evita que el multiplicador se acumule al aplicarlo varias veces.
             velocidadActual = velocidadBase * factor;
         }
     }
