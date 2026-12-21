@@ -12,7 +12,7 @@ import pixelacademy.inventario.Inventario;
 import pixelacademy.inventario.VistaInventario;
 import pixelacademy.misiones.GestorMisiones;
 import pixelacademy.misiones.TipoRecompensa;
-import pixelacademy.mundo.Interactuable;
+import pixelacademy.mundo.ELEMENTOInteractivo;
 import pixelacademy.mundo.ReceptorDeObjeto;
 import pixelacademy.nucleo.BusEventos;
 import pixelacademy.nucleo.EventoJuego;
@@ -279,7 +279,7 @@ public class Personaje extends Combatiente {
     }
 
     /** Tecla E: pide al elemento cercano que reaccione (puerta, casillero, NPC...). */
-    public void interactuar(Interactuable elemento) {
+    public void interactuar(ELEMENTOInteractivo elemento) {
         if (elemento != null && puedeActuar()) {
             elemento.interactuar(this);
         }
