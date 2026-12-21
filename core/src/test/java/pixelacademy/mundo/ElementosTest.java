@@ -26,15 +26,16 @@ class ElementosTest {
         @Test
         void bloqueaElPasoDentroDeSuArea_rfmn2() {
             Muro muro = new Muro("muro", v(100, 100), 50, 20);
-            assertTrue(muro.bloqueaPaso(v(120, 110)));
-            assertFalse(muro.bloqueaPaso(v(99, 110)));
+            assertTrue(muro.colisionar(v(120, 110)));
+            assertFalse(muro.colisionar(v(99, 110)));
         }
 
         @Test
         void detectaCercaniaPorElBorde() {
-            Muro muro = new Muro("muro", v(100, 100), 50, 20);
+            Muro muro = new Muro("muro", "mesa", v(100, 100), 50, 20);
             assertTrue(muro.verificarCercania(v(170, 110)));    // 20 px del borde
             assertFalse(muro.verificarCercania(v(200, 110)));   // 50 px del borde
+            assertEquals("mesa", muro.getTipo());
         }
 
         @Test
@@ -46,24 +47,33 @@ class ElementosTest {
     @Nested
     class PuertaTest {
         @Test
-        void sinCerraduraSeAbreAlInteractuar_rfeic16() {
-            Puerta puerta = new Puerta("puerta", v(0, 0), 40, 10, false);
+        void sinLlaveSeAbreAlInteractuar_rfeic16() {
+            Puerta puerta = new Puerta("puerta", v(0, 0), 40, 10);
             assertTrue(puerta.bloqueaPaso(v(10, 5)));
             puerta.interactuar(personaje);
             assertFalse(puerta.bloqueaPaso(v(10, 5)));
+            assertTrue(puerta.verificarCondicion());
         }
 
         @Test
-        void conCerraduraMuestraPuertaBloqueada() {
-            Puerta puerta = new Puerta("puerta", v(0, 0), 40, 10, true);
+        void conLlaveRequeridaMuestraPuertaBloqueada() {
+            Puerta puerta = new Puerta("puerta", v(0, 0), 40, 10, "llave_aula", "");
             puerta.interactuar(personaje);
             assertTrue(puerta.bloqueaPaso(v(10, 5)));
+            assertFalse(puerta.verificarCondicion());
             assertEquals("Puerta bloqueada", puerta.getUltimoMensaje());
         }
 
         @Test
+        void muestraSuCondicionDeAperturaSiLaTiene() {
+            Puerta puerta = new Puerta("puerta", v(0, 0), 40, 10, "llave_aula", "Necesitas la llave del aula");
+            puerta.interactuar(personaje);
+            assertEquals("Necesitas la llave del aula", puerta.getUltimoMensaje());
+        }
+
+        @Test
         void seAbreSoloConSuLlave_punto5() {
-            Puerta puerta = new Puerta("puerta_x", v(0, 0), 40, 10, true);
+            Puerta puerta = new Puerta("puerta_x", v(0, 0), 40, 10, "llave_x", "");
             assertFalse(puerta.recibirObjeto(new ObjetoDoble("otra_puerta")));
             assertTrue(puerta.bloqueaPaso(v(10, 5)));
             assertTrue(puerta.recibirObjeto(new ObjetoDoble("puerta_x")));
@@ -72,20 +82,20 @@ class ElementosTest {
 
         @Test
         void unaPuertaYaAbiertaNoConsumeOtraLlave() {
-            Puerta puerta = new Puerta("puerta_x", v(0, 0), 40, 10, true);
+            Puerta puerta = new Puerta("puerta_x", v(0, 0), 40, 10, "llave_x", "");
             puerta.recibirObjeto(new ObjetoDoble("puerta_x"));
             assertFalse(puerta.recibirObjeto(new ObjetoDoble("puerta_x")));
         }
 
         @Test
         void sinCerraduraNoRecibeObjetos() {
-            Puerta puerta = new Puerta("puerta_x", v(0, 0), 40, 10, false);
+            Puerta puerta = new Puerta("puerta_x", v(0, 0), 40, 10);
             assertFalse(puerta.recibirObjeto(new ObjetoDoble("puerta_x")));
         }
 
         @Test
         void seCierraAlReiniciarElNivel_rfmn11() {
-            Puerta puerta = new Puerta("puerta", v(0, 0), 40, 10, false);
+            Puerta puerta = new Puerta("puerta", v(0, 0), 40, 10);
             puerta.interactuar(personaje);
             puerta.restablecer();
             assertTrue(puerta.bloqueaPaso(v(10, 5)));
@@ -99,10 +109,12 @@ class ElementosTest {
             Barricada barricada = new Barricada("barricada_a", v(0, 0), 20, 40, bus);
             barricada.recibirGolpe();
             barricada.recibirGolpe();
-            assertTrue(barricada.bloqueaPaso(v(5, 5)));
+            assertTrue(barricada.colisionar(v(5, 5)));
+            assertEquals(2, barricada.getGolpesRecibidos());
             assertTrue(bus.publicados.isEmpty());
             barricada.recibirGolpe();
-            assertFalse(barricada.bloqueaPaso(v(5, 5)));
+            assertFalse(barricada.colisionar(v(5, 5)));
+            assertTrue(barricada.estaRota());
             assertEquals(1, bus.publicados.size());
         }
 
@@ -118,11 +130,19 @@ class ElementosTest {
         @Test
         void seRompeDeUnaVezConLaHerramientaCompatible() {
             Barricada barricada = new Barricada("barricada_a", v(0, 0), 20, 40, bus);
-            assertFalse(barricada.recibirObjeto(new ObjetoDoble("otra")));
-            assertTrue(barricada.recibirObjeto(new ObjetoDoble("barricada_a")));
-            assertFalse(barricada.bloqueaPaso(v(5, 5)));
+            assertFalse(barricada.romperConHerramienta(new ObjetoDoble("otra")));
+            assertTrue(barricada.romperConHerramienta(new ObjetoDoble("barricada_a")));
+            assertFalse(barricada.colisionar(v(5, 5)));
             assertEquals(1, bus.publicados.size());
-            assertFalse(barricada.recibirObjeto(new ObjetoDoble("barricada_a")));
+            assertFalse(barricada.romperConHerramienta(new ObjetoDoble("barricada_a")));
+        }
+
+        @Test
+        void inventarioLaRompePorReceptorDeObjeto_punto5() {
+            Barricada barricada = new Barricada("barricada_a", v(0, 0), 20, 40, bus);
+            ReceptorDeObjeto receptor = barricada;
+            assertTrue(receptor.recibirObjeto(new ObjetoDoble("barricada_a")));
+            assertTrue(barricada.estaRota());
         }
 
         @Test
@@ -132,7 +152,7 @@ class ElementosTest {
             barricada.restablecer();
             barricada.recibirGolpe();
             barricada.recibirGolpe();
-            assertTrue(barricada.bloqueaPaso(v(5, 5)));
+            assertTrue(barricada.colisionar(v(5, 5)));
         }
     }
 
@@ -155,7 +175,7 @@ class ElementosTest {
         }
 
         @Test
-        void entregaSuContenidoAlPersonajeConIdUnico_rfeic17_punto6() {
+        void entregaSusObjetosAlPersonajeConIdUnico_rfeic17_punto6() {
             Casillero casillero = new Casillero("casillero_aula_n1", v(0, 0), 30, 40,
                     List.of("herramienta_laboratorio", "tonico_vitalidad"));
             casillero.interactuar(personaje);
@@ -164,6 +184,7 @@ class ElementosTest {
                     personaje.entregas);
             casillero.interactuar(personaje);
             assertEquals(1, personaje.entregas.size());
+            assertFalse(casillero.entregarObjetos(personaje));
         }
 
         @Test
@@ -171,7 +192,7 @@ class ElementosTest {
             Casillero casillero = new Casillero("casillero", v(0, 0), 30, 40, List.of("esencia_mana"));
             personaje.aceptaEntregas = false;
             casillero.interactuar(personaje);
-            assertNotEquals("Casillero abierto", casillero.getUltimoMensaje());
+            assertFalse(casillero.estaAbierto());
             personaje.aceptaEntregas = true;
             casillero.interactuar(personaje);
             assertEquals("Casillero abierto", casillero.getUltimoMensaje());
@@ -182,48 +203,53 @@ class ElementosTest {
     class NPCTest {
         @Test
         void muestraSuDialogoConSuNombre_rfeic18() {
-            NPC npc = new NPC("npc", v(0, 0), 20, 30, "Guía", List.of("Hola"));
+            NPC npc = new NPC("npc", v(0, 0), 20, 30, "Guía", "Hola");
+            assertEquals("Guía: Hola", npc.iniciarDialogo());
             npc.interactuar(personaje);
             assertEquals("Guía: Hola", npc.getUltimoMensaje());
         }
 
         @Test
         void sinDialogoAvisa() {
-            NPC npc = new NPC("npc", v(0, 0), 20, 30, "Guía", List.of());
+            NPC npc = new NPC("npc", v(0, 0), 20, 30, "Guía", "");
             npc.interactuar(personaje);
             assertEquals("Este personaje no tiene nada que decir", npc.getUltimoMensaje());
         }
     }
 
     @Nested
-    class ObstaculoPeligrosoTest {
+    class ElementosPeligrososTest {
         @Test
         void pideAPersonajeElDanioPorcentual_rfeic20_RN08() {
-            ObstaculoPeligroso derrame = new ObstaculoPeligroso("derrame", v(0, 0), 20, 20,
-                    TipoObstaculo.DERRAME_QUIMICOS.porcentajeDanio());
-            derrame.alColisionar(personaje);
+            new DerrameQuimicos("derrame", v(0, 0), 20, 20).causarDanio(personaje);
             assertEquals(List.of(0.15f), personaje.danioPorcentual);
         }
 
         @Test
-        void noEsSolido() {
-            ObstaculoPeligroso pinchos = new ObstaculoPeligroso("pinchos", v(0, 0), 20, 20, 0.05f);
-            assertFalse(pinchos.bloqueaPaso(v(5, 5)));
-        }
-
-        @Test
         void tablaDelAnexoB3() {
-            assertEquals(0.15f, TipoObstaculo.DERRAME_QUIMICOS.porcentajeDanio());
-            assertEquals(0.10f, TipoObstaculo.CABLE_ELECTRICO_EXPUESTO.porcentajeDanio());
-            assertEquals(0.08f, TipoObstaculo.VIDRIOS_ROTOS.porcentajeDanio());
-            assertEquals(0.07f, TipoObstaculo.TRAMPA.porcentajeDanio());
-            assertEquals(0.05f, TipoObstaculo.PINCHOS.porcentajeDanio());
+            assertEquals(15, new DerrameQuimicos("a", v(0, 0), 1, 1).getPorcentajeDanio());
+            assertEquals(10, new CableElectrico("b", v(0, 0), 1, 1).getPorcentajeDanio());
+            assertEquals(8, new VidriosRotos("c", v(0, 0), 1, 1).getPorcentajeDanio());
+            assertEquals(7, new Trampa("d", v(0, 0), 1, 1).getPorcentajeDanio());
+            assertEquals(5, new Pinchos("e", v(0, 0), 1, 1).getPorcentajeDanio());
         }
 
         @Test
-        void rechazaPorcentajesFueraDeRango() {
-            assertThrows(IllegalArgumentException.class,
-                    () -> new ObstaculoPeligroso("x", v(0, 0), 1, 1, 15f));
+        void sinPersonajeNoFalla() {
+            assertDoesNotThrow(() -> new Pinchos("p", v(0, 0), 1, 1).causarDanio(null));
+        }
+    }
+
+    @Nested
+    class EstadoElementoTest {
+        @Test
+        void guardaYConsultaPorId_rfef12() {
+            EstadoElemento estado = new EstadoElemento();
+            assertEquals("", estado.consultarEstado("puerta"));
+            estado.guardarEstado("puerta", "abierta");
+            assertEquals("abierta", estado.consultarEstado("puerta"));
+            estado.limpiar();
+            assertEquals("", estado.consultarEstado("puerta"));
         }
     }
 }
