@@ -9,6 +9,14 @@ Por ejemplo, a 100 píxeles por segundo hacia la derecha, en 0,5 segundos devuel
 Así, [`Juego`](../nucleo/Juego.java) puede validar el recorrido antes de llamar a `ubicarEn()`.
 El método `Personaje.mover()` aplica el desplazamiento directamente y omite esa validación.
 
+## Habilidades disponibles
+
+| Habilidad | Costo de maná | Recarga | Efecto |
+| --- | ---: | ---: | --- |
+| [Doble salto](DobleSalto.java) | 4 | 1 s | Permite un salto adicional en el aire. |
+| [Carrera veloz](CarreraVeloz.java) | 6 | 5 s | Aumenta la velocidad un 50 % durante 3 s y otorga 0,25 s de invulnerabilidad. |
+| [Regeneración de maná](RegeneracionMana.java) | 2 | 15 s | Recupera 2 puntos de maná por segundo durante 5 s, sin superar el máximo. |
+
 ## Cómo funciona el doble salto
 
 En este ejemplo, el personaje tiene 20 puntos de maná y lleva [`DobleSalto`](DobleSalto.java) en la ranura 2.
