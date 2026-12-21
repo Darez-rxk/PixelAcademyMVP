@@ -1,7 +1,7 @@
 package pixelacademy.misiones;
 
 import java.util.List;
-import pixelacademy.mundo.Nivel;
+import pixelacademy.mundo.Facultad;
 
 /**
  * Progreso por nivel y global (rfmp10, RN-19, Anexo E.3).
@@ -21,7 +21,7 @@ public class Progreso {
      * El número de cada nivel es su posición en la lista (1, 2, 3). El "nivel actual" es el último
      * que puede iniciarse (supuesto, ver reporte).
      */
-    public void calcular(List<Nivel> niveles, List<Mision> misiones) {
+    public void calcular(List<Facultad> niveles, List<Mision> misiones) {
         if (niveles == null || niveles.isEmpty()) {
             porcentajeNivel = 0f;
             porcentajeGlobal = 0f;
@@ -32,7 +32,7 @@ public class Progreso {
         float actual = 0f;
         for (int i = 0; i < niveles.size(); i++) {
             int numero = i + 1;
-            Nivel nivel = niveles.get(i);
+            Facultad nivel = niveles.get(i);
             int totalMisiones = 0;
             int completadas = 0;
             for (Mision mision : lista) {

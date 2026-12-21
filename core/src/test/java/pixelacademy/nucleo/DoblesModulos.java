@@ -8,7 +8,10 @@ import java.util.Map;
 import pixelacademy.combate.SistemaCombate;
 import pixelacademy.misiones.GestorMisiones;
 import pixelacademy.misiones.TipoRecompensa;
-import pixelacademy.mundo.Nivel;
+import pixelacademy.mundo.ControladorNivel;
+import pixelacademy.mundo.Escenarios;
+import pixelacademy.mundo.Facultad;
+import pixelacademy.mundo.Mapa;
 import pixelacademy.nucleo.ReceptorRecompensa;
 import pixelacademy.personajes.Apariencia;
 import pixelacademy.personajes.Direccion;
@@ -22,27 +25,37 @@ final class DoblesModulos {
     private DoblesModulos() {
     }
 
-    static class NivelDoble extends Nivel {
-        boolean desbloqueado;
+    /** Doble de Facultad (= nivel): la victoria se fija a mano y cuenta lo que le pide ControladorNivel. */
+    static class NivelDoble extends Facultad {
         boolean victoria;
         int vecesReubicado;
         int vecesReiniciado;
         int vecesCompletado;
 
-        NivelDoble(boolean desbloqueado) {
-            super(1, "doble", pixelacademy.mundo.EstadoNivel.DESBLOQUEADO, new com.badlogic.gdx.math.Vector2(), java.util.List.of(new pixelacademy.mundo.Escenario("doble", "Doble", 100, 100, true, null, null)), null);
-            this.desbloqueado = desbloqueado;
+        NivelDoble(boolean desbloqueado, ControladorNivelDoble controlador) {
+            super(1, "doble", new com.badlogic.gdx.math.Vector2(),
+                    List.of(new Escenarios("doble", "Doble", new Mapa(100, 100), true, null)),
+                    null, desbloqueado, controlador, new BusEventos());
+            crear();
         }
 
-        @Override public boolean verificarIngreso() { return desbloqueado; }
-        @Override public void desbloquear() { desbloqueado = true; }
+        void desbloquear() { getControladorNivel().desbloquear(this); }
         @Override public boolean evaluarVictoria() { return victoria; }
-        @Override public void completar() { vecesCompletado++; }
-        @Override public pixelacademy.mundo.EstadoNivel getEstado() {
-            return vecesCompletado > 0 ? pixelacademy.mundo.EstadoNivel.COMPLETADO : pixelacademy.mundo.EstadoNivel.DESBLOQUEADO;
+    }
+
+    /** Doble de ControladorNivel (compartido por los 3 niveles, como en Universidad): cuenta en el nivel en curso. */
+    static class ControladorNivelDoble extends ControladorNivel {
+        ControladorNivelDoble() {
+            super(new BusEventos());
         }
-        @Override public void reiniciar() { vecesReiniciado++; }
-        @Override public void reubicar(Personaje personaje) { vecesReubicado++; }
+
+        private NivelDoble enCurso() { return (NivelDoble) getNivelEnCurso(); }
+        @Override public void reubicarJugador(Personaje personaje) { enCurso().vecesReubicado++; }
+        @Override public void reiniciarNivel() { enCurso().vecesReiniciado++; }
+        @Override public void completarNivel() {
+            super.completarNivel();
+            if (verificarVictoria()) enCurso().vecesCompletado++;
+        }
     }
 
     static class PersonajeDoble extends Personaje {

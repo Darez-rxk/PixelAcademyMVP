@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import pixelacademy.nucleo.EventoJuego;
 import pixelacademy.nucleo.ObservadorEventos;
-import pixelacademy.mundo.Nivel;
+import pixelacademy.mundo.Facultad;
 import pixelacademy.nucleo.ReceptorRecompensa;
 
 /**
@@ -117,7 +117,7 @@ public class GestorMisiones implements ObservadorEventos {
      * rfmp10 (contrato v4). Juego lo llama tras cada victoria y al completar misiones;
      * así la lista de misiones no sale del módulo.
      */
-    public void calcularProgreso(Progreso progreso, List<Nivel> niveles) {
+    public void calcularProgreso(Progreso progreso, List<Facultad> niveles) {
         Objects.requireNonNull(progreso, "progreso").calcular(niveles, Collections.unmodifiableList(misiones));
     }
 

@@ -13,6 +13,7 @@ import pixelacademy.misiones.GestorMisiones;
 import pixelacademy.misiones.Progreso;
 import pixelacademy.misiones.TipoRecompensa;
 import pixelacademy.nucleo.DoblesModulos.GestorMisionesDoble;
+import pixelacademy.nucleo.DoblesModulos.ControladorNivelDoble;
 import pixelacademy.nucleo.DoblesModulos.NivelDoble;
 import pixelacademy.nucleo.DoblesModulos.PersonajeDoble;
 import pixelacademy.nucleo.DoblesModulos.SistemaCombateDoble;
@@ -35,9 +36,10 @@ class JuegoTest {
     @BeforeEach
     void armarJuego() {
         bus = new BusEventos();
-        nivel1 = new NivelDoble(true);   // Anexo B.1: al iniciar solo el Nivel 1 está desbloqueado
-        nivel2 = new NivelDoble(false);
-        nivel3 = new NivelDoble(false);
+        ControladorNivelDoble controladorNivel = new ControladorNivelDoble();
+        nivel1 = new NivelDoble(true, controladorNivel);   // Anexo B.1: al iniciar solo el Nivel 1 está desbloqueado
+        nivel2 = new NivelDoble(false, controladorNivel);
+        nivel3 = new NivelDoble(false, controladorNivel);
         combate = new SistemaCombateDoble();
         misiones = new GestorMisionesDoble();
         juego = new Juego(bus, List.of(nivel1, nivel2, nivel3), combate, misiones,
