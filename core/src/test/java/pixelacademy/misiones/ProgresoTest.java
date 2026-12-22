@@ -1,10 +1,11 @@
 package pixelacademy.misiones;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
-import pixelacademy.mundo.Nivel;
+
+import pixelacademy.mundo.Facultad;
 
 class ProgresoTest {
 
@@ -34,7 +35,7 @@ class ProgresoTest {
         completa.activar();
         completa.registrarEvento(Fabrica.rivalDerrotado());
         Mision pendiente = Fabrica.mision("MIS-002", 1);
-        List<Nivel> niveles = List.of(new NivelFalso(true, false), new NivelFalso(false, false), new NivelFalso(false, false));
+        List<Facultad> niveles = List.of(new NivelFalso(true, false), new NivelFalso(false, false), new NivelFalso(false, false));
 
         Progreso progreso = new Progreso();
         progreso.calcular(niveles, List.of(completa, pendiente));
@@ -45,7 +46,7 @@ class ProgresoTest {
 
     @Test
     void jefeDerrotadoSumaTreintaPorCiento() {
-        List<Nivel> niveles = List.of(new NivelFalso(true, true), new NivelFalso(true, false));
+        List<Facultad> niveles = List.of(new NivelFalso(true, true), new NivelFalso(true, false));
         Progreso progreso = new Progreso();
         progreso.calcular(niveles, List.of());
         assertEquals(0.0f, progreso.getPorcentajeNivel());   // el actual es el nivel 2
