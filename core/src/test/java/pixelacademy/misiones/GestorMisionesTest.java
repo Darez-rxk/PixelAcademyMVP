@@ -52,8 +52,8 @@ class GestorMisionesTest {
     void activarMisionDisponibleLaMuestraEnElHud() {
         assertEquals(List.of(GestorMisiones.MSG_SIN_ACTIVAS), gestor.describirMisionesActivas());
         assertTrue(gestor.activarMision("MIS-001"));
-        assertEquals(List.of("Nueva misión activa: Primer día en la facultad"), gestor.tomarNotificaciones());
-        assertEquals(List.of("Primer día en la facultad", "  Derrota a estudiantes rivales: 0/3"),
+        assertEquals(List.of("Nueva misión activa: Primer día en la facultad de sistemas"), gestor.tomarNotificaciones());
+        assertEquals(List.of("Primer día en la facultad de sistemas", "  Derrota a estudiantes rivales: 0/3"),
                 gestor.describirMisionesActivas());
     }
 
@@ -75,7 +75,7 @@ class GestorMisionesTest {
         assertEquals(50, receptores.get(TipoRecompensa.EXPERIENCIA).recibidas.get(0).getCantidad());
         assertEquals("tonico_vitalidad", receptores.get(TipoRecompensa.OBJETO).recibidas.get(0).getIdReferencia());
         assertEquals(EstadoMision.DISPONIBLE, gestor.buscar("MIS-002").estado());
-        assertTrue(gestor.tomarNotificaciones().contains("¡Misión completada: Primer día en la facultad!"));
+        assertTrue(gestor.tomarNotificaciones().contains("¡Misión completada: Primer día en la facultad de sistemas!"));
     }
 
     @Test
