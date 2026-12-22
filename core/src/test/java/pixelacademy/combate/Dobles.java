@@ -6,8 +6,8 @@ import java.util.Random;
 import com.badlogic.gdx.math.Vector2;
 import pixelacademy.inventario.Inventario;
 import pixelacademy.mundo.Barricada;
-import pixelacademy.mundo.ElementoEscenario;
-import pixelacademy.mundo.Escenario;
+import pixelacademy.mundo.Escenarios;
+import pixelacademy.mundo.Mapa;
 import pixelacademy.nucleo.BusEventos;
 import pixelacademy.nucleo.EventoJuego;
 import pixelacademy.personajes.Personaje;
@@ -59,11 +59,11 @@ final class Dobles {
     }
 
     /** Escenario falso: guarda enemigos y un elemento cercano. */
-    static class EscenarioDoble extends Escenario {
+    static class EscenarioDoble extends Escenarios {
         final List<Enemigo> enemigos = new ArrayList<>();
-        /** Constructor v4: Escenario(id, nombre, ancho, alto, desbloqueado, elementos, enemigos). */
-        EscenarioDoble() { super("escenario_prueba", "Escenario de prueba", 2000f, 2000f, true, List.of(), List.of()); }
-        ElementoEscenario elementoCercano;
+        /** Constructor: Escenarios(id, nombre, mapa, desbloqueado, enemigos). */
+        EscenarioDoble() { super("escenario_prueba", "Escenario de prueba", new Mapa(2000f, 2000f), true, List.of()); }
+        Object elementoCercano;
         float ultimoAlcancePedido;
         @Override public List<Enemigo> buscarEnemigosEnRango(Vector2 posicion, float alcance) {
             ultimoAlcancePedido = alcance;
@@ -71,7 +71,7 @@ final class Dobles {
             for (Enemigo e : enemigos) if (e.getPosicion().dst(posicion) <= alcance) enRango.add(e);
             return enRango;
         }
-        @Override public ElementoEscenario buscarElementoCercano(Vector2 posicion) { return elementoCercano; }
+        @Override public Object obtenerElemento(Vector2 posicion) { return elementoCercano; }
         /** Muro vertical en x >= muroEnX (por defecto, ninguno). */
         float muroEnX = Float.MAX_VALUE;
         @Override public boolean verificarDentroDeLimites(Vector2 posicion) { return true; }
